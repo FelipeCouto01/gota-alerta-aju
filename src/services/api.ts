@@ -73,9 +73,12 @@ function medirAlerta(alerta: AlertaApi): string {
   if (alerta.pressao_mca !== null) partes.push(`pressão de ${formatarNumero(alerta.pressao_mca)} mca`);
   if (alerta.vazao_m3h !== null) partes.push(`vazão de ${formatarNumero(alerta.vazao_m3h)} m³/h`);
   if (alerta.vibracao_rmss !== null) partes.push(`vibração RMS de ${formatarNumero(alerta.vibracao_rmss)}`);
-  return partes.length
-    ? `${partes[0].charAt(0).toUpperCase()}${partes[0].slice(1)}, ${partes.slice(1).join(", ")}.`
-    : "Leitura recebida da automação sem valores numéricos.";
+  if (!partes.length) return "Leitura recebida da automação sem valores numéricos.";
+
+  const primeira = partes[0] ?? "";
+  const demais = partes.slice(1).join(", ");
+  const iniciada = `${primeira.charAt(0).toUpperCase()}${primeira.slice(1)}`;
+  return demais ? `${iniciada}, ${demais}.` : `${iniciada}.`;
 }
 
 function bairroDo(alerta: AlertaApi): string {

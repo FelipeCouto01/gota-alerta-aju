@@ -11,7 +11,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -225,7 +225,7 @@ export const Route = createFileRoute("/api/public/alertas")({
           hora_leitura: paraTexto(campoHora),
           lido_em: paraData(campoHora),
           origem: "n8n",
-          payload: corpo,
+          payload: corpo as Json,
         };
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
