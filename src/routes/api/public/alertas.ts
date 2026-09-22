@@ -168,11 +168,8 @@ export const Route = createFileRoute("/api/public/alertas")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS_HEADERS }),
 
+      // Leitura é pública: o portal usa esta lista para montar os cards.
       GET: async ({ request }) => {
-        const { ok, configurado } = tokenValido(request);
-        if (!ok) return jsonResponse({ ok: false, error: "Token inválido" }, 401);
-        if (!configurado) console.warn("[alertas] REDEGOTA_ALERT_TOKEN ainda não está salvo.");
-
         const limite = Number(new URL(request.url).searchParams.get("limite") ?? 20);
         return listarRecentes(Number.isFinite(limite) ? limite : 20);
       },
