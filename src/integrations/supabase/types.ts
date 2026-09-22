@@ -14,7 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      alertas: {
+        Row: {
+          bairro: string | null
+          criado_em: string
+          hora_leitura: string | null
+          id: string
+          lido_em: string | null
+          origem: string
+          payload: Json
+          pressao_mca: number | null
+          tipo_alerta: string
+          vazao_m3h: number | null
+          vibracao_rmss: number | null
+        }
+        Insert: {
+          bairro?: string | null
+          criado_em?: string
+          hora_leitura?: string | null
+          id?: string
+          lido_em?: string | null
+          origem?: string
+          payload?: Json
+          pressao_mca?: number | null
+          tipo_alerta: string
+          vazao_m3h?: number | null
+          vibracao_rmss?: number | null
+        }
+        Update: {
+          bairro?: string | null
+          criado_em?: string
+          hora_leitura?: string | null
+          id?: string
+          lido_em?: string | null
+          origem?: string
+          payload?: Json
+          pressao_mca?: number | null
+          tipo_alerta?: string
+          vazao_m3h?: number | null
+          vibracao_rmss?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
