@@ -1,8 +1,12 @@
 /**
  * Endereço de recebimento de alertas (chamado pela automação externa, ex.: n8n).
  *
- * POST  /api/public/alertas  -> grava um alerta recebido
- * GET   /api/public/alertas  -> devolve os alertas mais recentes (leitura pública)
+ * POST   /api/public/alertas  -> grava um alerta recebido
+ * GET    /api/public/alertas  -> devolve os alertas mais recentes (leitura pública)
+ * DELETE /api/public/alertas  -> limpa alertas (exige x-alerta-token)
+ *      - sem parâmetros: apaga TODOS os alertas
+ *      - ?id=uuid        : apaga um alerta específico
+ *      - ?bairro=Nome    : apaga todos os alertas daquele bairro
  *
  * A rota é pública (não pede login), então a validação e a checagem do token
  * acontecem aqui dentro, antes de qualquer escrita no banco.
@@ -16,7 +20,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Content-Type, x-alerta-token, x-api-key, Authorization",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 } as const;
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -249,6 +253,41 @@ export const Route = createFileRoute("/api/public/alertas")({
             hora_leitura: registro.hora_leitura,
           },
         });
+      },
+
+      // Limpeza de alertas: mesmo token do POST. Sem parâmetros apaga tudo;
+      // com ?id= apaga um registro; com ?bairro= apaga os daquele bairro.
+      DELETE: async ({ request }) => {
+        const { ok, configurado } = tokenValido(request);
+        if (!ok) {
+          return jsonResponse({ ok: false, error: "Token inválido ou ausente" }, 401);
+        }
+        if (!configurado) {
+          console.warn("[alertas] exclusão aceita sem verificação de token (segredo ainda não salvo).");
+        }
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const params = new URL(request.url).searchParams;
+        const id = paraTexto(params.get("id"));
+        const bairro = paraTexto(params.get("bairro"));
+
+        let consulta = supabaseAdmin.from("alertas").delete();
+        if (id) {
+          consulta = consulta.eq("id", id);
+        } else if (bairro) {
+          consulta = consulta.eq("bairro", bairro);
+        }
+
+        const { data, error } = await consulta.select("id");
+
+        if (error) {
+          console.error("[alertas] falha ao excluir:", error.message);
+          return jsonResponse({ ok: false, error: "Não foi possível excluir os alertas" }, 500);
+        }
+
+        const apagados = data?.length ?? 0;
+        console.info(`[alertas] exclusão via token: ${apagados} registro(s) removido(s).`);
+        return jsonResponse({ ok: true, apagados, filtro: id ? { id } : bairro ? { bairro } : "todos" });
       },
     },
   },
