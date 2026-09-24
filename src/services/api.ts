@@ -14,6 +14,7 @@ import {
   MOCK_STATS,
   RESPOSTA_PADRAO,
 } from "@/data/mock";
+import { perguntarIa } from "@/lib/chat.functions";
 import type { DailyReport, DashboardStats, LeakReport, RiskAlert, RiskLevel } from "@/types";
 
 export const API_BASE_URL = "/api";
