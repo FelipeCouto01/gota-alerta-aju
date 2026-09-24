@@ -12,7 +12,6 @@ import {
   MOCK_REPORTS,
   MOCK_RISKS,
   MOCK_STATS,
-  RESPOSTAS_IA,
   RESPOSTA_PADRAO,
 } from "@/data/mock";
 import type { DailyReport, DashboardStats, LeakReport, RiskAlert, RiskLevel } from "@/types";
