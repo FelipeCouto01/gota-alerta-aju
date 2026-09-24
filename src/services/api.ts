@@ -12,9 +12,9 @@ import {
   MOCK_REPORTS,
   MOCK_RISKS,
   MOCK_STATS,
-  RESPOSTAS_IA,
   RESPOSTA_PADRAO,
 } from "@/data/mock";
+import { perguntarIa } from "@/lib/chat.functions";
 import type { DailyReport, DashboardStats, LeakReport, RiskAlert, RiskLevel } from "@/types";
 
 export const API_BASE_URL = "/api";
@@ -188,14 +188,12 @@ export async function getReports(): Promise<DailyReport[]> {
   return alertas.length ? alertas.map(paraRelatorio) : MOCK_REPORTS;
 }
 
-/** POST /chat */
-export function sendMessage(pergunta: string): Promise<string> {
-  const texto = pergunta.toLowerCase();
-  const match = RESPOSTAS_IA.find((item) =>
-    item.termos.some((termo) => texto.includes(termo)),
-  );
-  return delay(match ? match.resposta : RESPOSTA_PADRAO, 1400);
+/** Envia a pergunta ao agente de IA no n8n (via servidor, para evitar CORS). */
+export async function sendMessage(pergunta: string): Promise<string> {
+  const { resposta } = await perguntarIa({ data: { pergunta } });
+  return resposta || RESPOSTA_PADRAO;
 }
+
 
 /** POST /reports/leak */
 export function submitLeakReport(
