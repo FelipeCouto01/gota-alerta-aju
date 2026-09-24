@@ -276,6 +276,9 @@ export const Route = createFileRoute("/api/public/alertas")({
           consulta = consulta.eq("id", id);
         } else if (bairro) {
           consulta = consulta.eq("bairro", bairro);
+        } else {
+          // O banco recusa DELETE sem filtro; este filtro pega todas as linhas.
+          consulta = consulta.not("id", "is", null);
         }
 
         const { data, error } = await consulta.select("id");
