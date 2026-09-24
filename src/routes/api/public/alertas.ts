@@ -254,6 +254,41 @@ export const Route = createFileRoute("/api/public/alertas")({
           },
         });
       },
+
+      // Limpeza de alertas: mesmo token do POST. Sem parâmetros apaga tudo;
+      // com ?id= apaga um registro; com ?bairro= apaga os daquele bairro.
+      DELETE: async ({ request }) => {
+        const { ok, configurado } = tokenValido(request);
+        if (!ok) {
+          return jsonResponse({ ok: false, error: "Token inválido ou ausente" }, 401);
+        }
+        if (!configurado) {
+          console.warn("[alertas] exclusão aceita sem verificação de token (segredo ainda não salvo).");
+        }
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const params = new URL(request.url).searchParams;
+        const id = paraTexto(params.get("id"));
+        const bairro = paraTexto(params.get("bairro"));
+
+        let consulta = supabaseAdmin.from("alertas").delete();
+        if (id) {
+          consulta = consulta.eq("id", id);
+        } else if (bairro) {
+          consulta = consulta.eq("bairro", bairro);
+        }
+
+        const { data, error } = await consulta.select("id");
+
+        if (error) {
+          console.error("[alertas] falha ao excluir:", error.message);
+          return jsonResponse({ ok: false, error: "Não foi possível excluir os alertas" }, 500);
+        }
+
+        const apagados = data?.length ?? 0;
+        console.info(`[alertas] exclusão via token: ${apagados} registro(s) removido(s).`);
+        return jsonResponse({ ok: true, apagados, filtro: id ? { id } : bairro ? { bairro } : "todos" });
+      },
     },
   },
 });
