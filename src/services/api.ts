@@ -188,14 +188,36 @@ export async function getReports(): Promise<DailyReport[]> {
   return alertas.length ? alertas.map(paraRelatorio) : MOCK_REPORTS;
 }
 
-/** POST /chat */
-export function sendMessage(pergunta: string): Promise<string> {
-  const texto = pergunta.toLowerCase();
-  const match = RESPOSTAS_IA.find((item) =>
-    item.termos.some((termo) => texto.includes(termo)),
-  );
-  return delay(match ? match.resposta : RESPOSTA_PADRAO, 1400);
+const WEBHOOK_CHAT_IA =
+  "https://luizcouto02.app.n8n.cloud/webhook/2a9c8a00-254d-4068-8948-52c2c5b0d8f2";
+
+/** POST no webhook do agente de IA (n8n) */
+export async function sendMessage(pergunta: string): Promise<string> {
+  try {
+    const res = await fetch(WEBHOOK_CHAT_IA, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ pergunta }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const bruto = await res.text();
+    let dados: unknown;
+    try {
+      dados = JSON.parse(bruto);
+    } catch {
+      return bruto.trim() || RESPOSTA_PADRAO;
+    }
+    const item = Array.isArray(dados) ? dados[0] : dados;
+    const obj = (item ?? {}) as Record<string, unknown>;
+    const resposta = obj["resposta"] ?? obj["output"] ?? obj["text"] ?? obj["message"];
+    return typeof resposta === "string" && resposta.trim() ? resposta : RESPOSTA_PADRAO;
+  } catch (erro) {
+    console.warn("[RedeGota] falha ao consultar o agente de IA:", erro);
+    throw erro;
+  }
 }
+
 
 /** POST /reports/leak */
 export function submitLeakReport(
