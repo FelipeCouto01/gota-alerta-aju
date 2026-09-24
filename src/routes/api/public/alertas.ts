@@ -1,8 +1,12 @@
 /**
  * Endereço de recebimento de alertas (chamado pela automação externa, ex.: n8n).
  *
- * POST  /api/public/alertas  -> grava um alerta recebido
- * GET   /api/public/alertas  -> devolve os alertas mais recentes (leitura pública)
+ * POST   /api/public/alertas  -> grava um alerta recebido
+ * GET    /api/public/alertas  -> devolve os alertas mais recentes (leitura pública)
+ * DELETE /api/public/alertas  -> limpa alertas (exige x-alerta-token)
+ *      - sem parâmetros: apaga TODOS os alertas
+ *      - ?id=uuid        : apaga um alerta específico
+ *      - ?bairro=Nome    : apaga todos os alertas daquele bairro
  *
  * A rota é pública (não pede login), então a validação e a checagem do token
  * acontecem aqui dentro, antes de qualquer escrita no banco.
@@ -16,7 +20,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Content-Type, x-alerta-token, x-api-key, Authorization",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 } as const;
 
 function jsonResponse(body: unknown, status = 200): Response {
