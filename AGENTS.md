@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep public alert selection in the browser-safe `src/lib/alerts.ts` before dashboard transformations so lists share ordering, deduplication and state filtering without altering stored telemetry.

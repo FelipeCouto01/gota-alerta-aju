@@ -1,4 +1,4 @@
-export type RiskLevel = "critico" | "alto" | "moderado";
+export type RiskLevel = "critico" | "normal";
 
 export interface RiskAlert {
   id: string;
