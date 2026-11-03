@@ -1,0 +1,38 @@
+import { describe, expect, test } from "bun:test";
+import { nivelDoAlerta, prepararAlertas, type AlertaApi } from "./alerts";
+
+function alerta(id: string, overrides: Partial<AlertaApi> = {}): AlertaApi {
+  return { id, tipo_alerta: "VAZAMENTO CRÍTICO", bairro: "Jabotiana", pressao_mca: 80, vazao_m3h: null, vibracao_rmss: null, hora_leitura: "2026-11-03T12:00:00Z", lido_em: "2026-11-03T12:00:00Z", criado_em: "2026-11-03T12:00:00Z", ...overrides };
+}
+
+describe("listas públicas de alertas", () => {
+  test("mostra no máximo 20 leituras, da mais recente para a mais antiga", () => {
+    const rows = Array.from({ length: 30 }, (_, i) => alerta(String(i), { hora_leitura: `2026-11-03T12:${String(i).padStart(2, "0")}:00Z` }));
+    const result = prepararAlertas(rows);
+    expect(result).toHaveLength(20);
+    expect(result.map((r) => r.id)).toEqual(Array.from({ length: 20 }, (_, i) => String(29 - i)));
+  });
+  test("deduplica bairro e timestamp antes de aplicar o limite", () => {
+    const rows = Array.from({ length: 21 }, (_, i) => alerta(String(i), { hora_leitura: `2026-11-03T12:${String(i).padStart(2, "0")}:00Z` }));
+    const duplicate = alerta("duplicate", { bairro: " JABOTIANA ", hora_leitura: "2026-11-03T09:20:00-03:00", criado_em: "2026-11-03T13:00:00Z" });
+    const result = prepararAlertas([...rows, duplicate]);
+    expect(result).toHaveLength(20);
+    expect(result[0]?.id).toBe("duplicate");
+    expect(result.some((r) => r.id === "20")).toBe(false);
+    expect(result.at(-1)?.id).toBe("1");
+  });
+  test("preserva leituras de horários diferentes e bairros diferentes", () => {
+    expect(prepararAlertas([alerta("1"), alerta("2", { bairro: "Atalaia" }), alerta("3", { hora_leitura: "2026-11-03T12:01:00Z" })])).toHaveLength(3);
+  });
+  test("horário sem data não colapsa leituras de dias distintos", () => {
+    expect(prepararAlertas([alerta("1", { hora_leitura: "12:00" }), alerta("2", { hora_leitura: "12:00", lido_em: "2026-11-02T12:00:00Z" })])).toHaveLength(2);
+  });
+  test("aceita exclusivamente Normal e VAZAMENTO CRÍTICO, ocultando estados intermediários", () => {
+    expect(nivelDoAlerta(alerta("1"))).toBe("critico");
+    expect(nivelDoAlerta(alerta("2", { tipo_alerta: "Normal" }))).toBe("normal");
+    for (const tipo_alerta of ["RISCO IMINENTE", "Em risco", "ALTO", "MODERADO", "DESCONHECIDO"]) {
+      expect(nivelDoAlerta(alerta("3", { tipo_alerta }))).toBeNull();
+      expect(prepararAlertas([alerta("3", { tipo_alerta })])).toEqual([]);
+    }
+  });
+});
