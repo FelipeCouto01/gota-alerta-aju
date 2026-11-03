@@ -5,8 +5,7 @@
  * automação chama). Quando ainda não há alerta algum — ou o backend falha — o
  * portal volta a mostrar os dados de exemplo, para a página nunca ficar vazia.
  *
- * O chat e o formulário de reporte seguem simulados: troque o corpo de
- * `sendMessage` e `submitLeakReport` por um `fetch` quando essas rotas existirem.
+ * O chat consulta o agente n8n; o formulário de reporte segue simulado.
  */
 import {
   MOCK_REPORTS,
@@ -15,7 +14,8 @@ import {
   RESPOSTA_PADRAO,
 } from "@/data/mock";
 import { perguntarIa } from "@/lib/chat.functions";
-import type { DailyReport, DashboardStats, LeakReport, RiskAlert, RiskLevel } from "@/types";
+import { nivelDoAlerta, prepararAlertas, type AlertaApi } from "@/lib/alerts";
+import type { DailyReport, DashboardStats, LeakReport, RiskAlert } from "@/types";
 
 export const API_BASE_URL = "/api";
 const ENDPOINT_ALERTAS = "/api/public/alertas";
@@ -25,18 +25,6 @@ const ENDPOINT_ALERTAS = "/api/public/alertas";
  * Ajuste este número se a rede da sua região tiver outro limite de trabalho.
  */
 export const PRESSAO_LIMITE_MCA = 80;
-
-interface AlertaApi {
-  id: string;
-  tipo_alerta: string;
-  bairro: string | null;
-  pressao_mca: number | null;
-  vazao_m3h: number | null;
-  vibracao_rmss: number | null;
-  hora_leitura: string | null;
-  lido_em: string | null;
-  criado_em: string;
-}
 
 function delay<T>(data: T, ms: number): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(data), ms));
@@ -58,16 +46,6 @@ function pressaoEmPercentual(pressaoMca: number): number {
   return Math.max(0, Math.min(100, Math.round((pressaoMca / PRESSAO_LIMITE_MCA) * 100)));
 }
 
-function nivelDoAlerta(alerta: AlertaApi): RiskLevel {
-  const tipo = alerta.tipo_alerta
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase();
-  if (tipo.includes("CRIT")) return "critico";
-  if (tipo.includes("IMINENTE") || tipo.includes("ALTO") || tipo.includes("URGENTE")) return "alto";
-  return "moderado";
-}
-
 function medirAlerta(alerta: AlertaApi): string {
   const partes: string[] = [];
   if (alerta.pressao_mca !== null) partes.push(`pressão de ${formatarNumero(alerta.pressao_mca)} mca`);
@@ -86,21 +64,25 @@ function bairroDo(alerta: AlertaApi): string {
 }
 
 function momentoDo(alerta: AlertaApi): string | null {
-  return horaDe(alerta.lido_em) ?? horaDe(alerta.criado_em);
+  const leitura = alerta.hora_leitura?.trim();
+  if (leitura && /^\d{2}:\d{2}(:\d{2})?$/.test(leitura)) return leitura.slice(0, 5);
+  return horaDe(leitura ?? null) ?? horaDe(alerta.lido_em) ?? horaDe(alerta.criado_em);
 }
 
-function paraCardRisco(alerta: AlertaApi): RiskAlert {
-  return {
+function paraCardRisco(alerta: AlertaApi): RiskAlert[] {
+  const nivel = nivelDoAlerta(alerta);
+  if (nivel === null) return [];
+  return [{
     id: alerta.id,
     bairro: bairroDo(alerta),
     pressao:
       alerta.pressao_mca !== null ? pressaoEmPercentual(alerta.pressao_mca) : 0,
-    nivel: nivelDoAlerta(alerta),
+    nivel,
     descricao: medirAlerta(alerta),
     atualizadoEm: momentoDo(alerta)
       ? `Leitura das ${momentoDo(alerta)}`
       : "Recebido agora há pouco",
-  };
+  }];
 }
 
 function paraRelatorio(alerta: AlertaApi): DailyReport {
@@ -108,18 +90,16 @@ function paraRelatorio(alerta: AlertaApi): DailyReport {
   return {
     id: alerta.id,
     hora: momentoDo(alerta) ?? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    titulo: `${alerta.tipo_alerta} em ${bairro}`,
+    titulo: `${nivelDoAlerta(alerta) === "critico" ? "VAZAMENTO CRÍTICO" : "Normal"} em ${bairro}`,
     resumo: medirAlerta(alerta),
     bairro,
   };
 }
 
 function paraPainel(alertas: AlertaApi[]): DashboardStats {
-  const ordenados = [...alertas].sort(
-    (a, b) => new Date(b.lido_em ?? b.criado_em).getTime() - new Date(a.lido_em ?? a.criado_em).getTime(),
-  );
-  const ultimo = ordenados[0];
+  const ultimo = alertas[0];
   const bairros = new Set(alertas.map(bairroDo));
+  const bairrosCriticos = new Set(alertas.filter((a) => nivelDoAlerta(a) === "critico").map(bairroDo));
   const comPressao = alertas.filter((a) => a.pressao_mca !== null);
   const pressaoMedia = comPressao.length
     ? Math.round(
@@ -128,20 +108,14 @@ function paraPainel(alertas: AlertaApi[]): DashboardStats {
       )
     : MOCK_STATS.pressaoMedia;
   const criticos = alertas.filter((a) => nivelDoAlerta(a) === "critico").length;
-  const alertasAltos = alertas.filter((a) => nivelDoAlerta(a) === "alto").length;
+  const statusGeral = criticos ? "VAZAMENTO CRÍTICO" : "Normal";
 
-  const statusGeral = criticos
-    ? "Atenção máxima"
-    : alertasAltos
-      ? "Atenção moderada"
-      : "Rede estável";
-
-  const detalhe = `A automação enviou ${alertas.length} ${alertas.length === 1 ? "leitura" : "leituras"} hoje, sendo ${criticos} em nível crítico e ${alertasAltos} em nível alto. ${
+  const detalhe = `Últimas leituras: ${alertas.length}, sendo ${criticos} com VAZAMENTO CRÍTICO e ${alertas.length - criticos} com estado Normal. ${
     bairros.size ? `Bairros acompanhados: ${[...bairros].join(", ")}.` : ""
   }`.trim();
 
   return {
-    bairrosEmAlerta: bairros.size || alertas.length,
+    bairrosEmAlerta: bairrosCriticos.size,
     pressaoMedia,
     // A automação ainda não envia esse número: segue o valor do exemplo.
     vazamentosEvitados: MOCK_STATS.vazamentosEvitados,
@@ -173,19 +147,19 @@ function carregarAlertas(forcarAtualizacao = false): Promise<AlertaApi[]> {
 /** GET /dashboard/stats */
 export async function getDashboardStats(): Promise<DashboardStats> {
   const alertas = await carregarAlertas();
-  return alertas.length ? paraPainel(alertas) : MOCK_STATS;
+  return alertas.length ? paraPainel(prepararAlertas(alertas)) : MOCK_STATS;
 }
 
 /** GET /risks */
 export async function getRisks(): Promise<RiskAlert[]> {
   const alertas = await carregarAlertas();
-  return alertas.length ? alertas.map(paraCardRisco) : MOCK_RISKS;
+  return alertas.length ? prepararAlertas(alertas).flatMap(paraCardRisco) : MOCK_RISKS;
 }
 
 /** GET /reports */
 export async function getReports(): Promise<DailyReport[]> {
   const alertas = await carregarAlertas();
-  return alertas.length ? alertas.map(paraRelatorio) : MOCK_REPORTS;
+  return alertas.length ? prepararAlertas(alertas).map(paraRelatorio) : MOCK_REPORTS;
 }
 
 /** Envia a pergunta ao agente de IA no n8n (via servidor, para evitar CORS). */

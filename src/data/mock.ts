@@ -21,12 +21,12 @@ export const TIPOS_ANOMALIA = [
 ];
 
 export const MOCK_STATS: DashboardStats = {
-  bairrosEmAlerta: 4,
+  bairrosEmAlerta: 2,
   pressaoMedia: 72,
   vazamentosEvitados: 18,
-  statusGeral: "Atenção moderada",
+  statusGeral: "VAZAMENTO CRÍTICO",
   statusDetalhe:
-    "A rede da Iguá opera com sobrecarga na zona oeste. Quatro bairros apresentam variação de pressão acima do limite seguro nas últimas 12 horas.",
+    "Dados de exemplo: Jabotiana e Augusto Franco com VAZAMENTO CRÍTICO; Atalaia e 13 de Julho em estado Normal.",
   ultimaSincronizacao: "15:32",
 };
 
@@ -37,7 +37,7 @@ export const MOCK_RISKS: RiskAlert[] = [
     pressao: 85,
     nivel: "critico",
     descricao:
-      "Pressão sustentada em 85% acima do normal na adutora da Av. Tancredo Neves. Risco altíssimo de rompimento nas próximas 6 horas.",
+      "Dados de exemplo: VAZAMENTO CRÍTICO na adutora da Av. Tancredo Neves. Pressão em 85% da referência.",
     atualizadoEm: "Leitura das 15:10",
   },
   {
@@ -53,18 +53,18 @@ export const MOCK_RISKS: RiskAlert[] = [
     id: "r3",
     bairro: "Atalaia",
     pressao: 66,
-    nivel: "alto",
+    nivel: "normal",
     descricao:
-      "Queda de vazão na orla combinada com pico noturno. Possibilidade de vazamento subterrâneo na Rua Antônio Alves.",
+      "Dados de exemplo: rede em estado Normal, com pressão em 66% da referência.",
     atualizadoEm: "Leitura das 14:20",
   },
   {
     id: "r4",
     bairro: "13 de Julho",
     pressao: 54,
-    nivel: "moderado",
+    nivel: "normal",
     descricao:
-      "Rede estável, porém com perda de 9% de volume entre os medidores da Av. Beira Mar. Monitoramento reforçado.",
+      "Dados de exemplo: rede em estado Normal, com pressão em 54% da referência.",
     atualizadoEm: "Leitura das 13:55",
   },
 ];
@@ -73,7 +73,7 @@ export const MOCK_REPORTS: DailyReport[] = [
   {
     id: "n1",
     hora: "15:30",
-    titulo: "Jabotiana entra em risco crítico após pico de pressão",
+    titulo: "VAZAMENTO CRÍTICO em Jabotiana",
     resumo:
       "A leitura automática do webhook diário apontou 85% de pressão na adutora principal. Equipes da Iguá foram acionadas para inspeção preventiva.",
     bairro: "Jabotiana",
@@ -81,7 +81,7 @@ export const MOCK_REPORTS: DailyReport[] = [
   {
     id: "n2",
     hora: "13:05",
-    titulo: "Augusto Franco registra terceira oscilação da semana",
+    titulo: "VAZAMENTO CRÍTICO em Augusto Franco",
     resumo:
       "Moradores relataram queda de água pela manhã. A IA cruzou os relatos com os sensores e identificou padrão compatível com trinca em tubulação antiga.",
     bairro: "Augusto Franco",
@@ -89,23 +89,23 @@ export const MOCK_REPORTS: DailyReport[] = [
   {
     id: "n3",
     hora: "11:40",
-    titulo: "Orla da Atalaia com vazão irregular no fim da manhã",
+    titulo: "Normal em Atalaia",
     resumo:
-      "Hotéis e condomínios da orla podem sentir redução de pressão até o início da noite. Sem previsão de desabastecimento total.",
+      "Dados de exemplo: leitura da rede dentro dos parâmetros, sem registro de vazamento crítico.",
     bairro: "Atalaia",
   },
   {
     id: "n4",
     hora: "09:15",
-    titulo: "13 de Julho tem perda de volume monitorada",
+    titulo: "Normal em 13 de Julho",
     resumo:
-      "Diferença de 9% entre medidores sugere vazamento pequeno e ainda não visível. O bairro segue em observação nas próximas 48 horas.",
+      "Dados de exemplo: leitura da rede dentro dos parâmetros, sem registro de vazamento crítico.",
     bairro: "13 de Julho",
   },
   {
     id: "n5",
     hora: "07:00",
-    titulo: "Balanço da madrugada: rede normalizada na zona sul",
+    titulo: "Normal na Zona Sul",
     resumo:
       "Farolândia, Coroa do Meio e Inácio Barbosa operaram dentro dos parâmetros durante toda a madrugada, sem registros de anomalia.",
     bairro: "Zona Sul",

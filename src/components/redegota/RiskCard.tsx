@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock } from "lucide-react";
+import { AlertTriangle, Clock, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -10,21 +10,14 @@ const ESTILOS = {
     badge: "bg-critical-foreground/15 text-critical-foreground",
     bar: "bg-critical-foreground",
     track: "bg-critical-foreground/25",
-    rotulo: "Risco Crítico",
+    rotulo: "VAZAMENTO CRÍTICO",
   },
-  alto: {
-    card: "border-alert/40 bg-alert text-alert-foreground",
-    badge: "bg-alert-foreground/15 text-alert-foreground",
-    bar: "bg-alert-foreground",
-    track: "bg-alert-foreground/25",
-    rotulo: "Risco Alto",
-  },
-  moderado: {
-    card: "border-alert/40 bg-alert/10 text-navy",
-    badge: "bg-alert/20 text-navy",
-    bar: "bg-alert",
-    track: "bg-alert/20",
-    rotulo: "Risco Moderado",
+  normal: {
+    card: "border-safe/40 bg-safe/10 text-navy",
+    badge: "bg-safe/20 text-foreground",
+    bar: "bg-safe",
+    track: "bg-safe/20",
+    rotulo: "Normal",
   },
 } as const;
 
@@ -33,10 +26,10 @@ export function RiskCard({ risk }: { risk: RiskAlert }) {
 
   return (
     <Card className={cn("gap-3 rounded-2xl border p-5 shadow-sm", estilo.card)}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg font-extrabold leading-tight">Bairro {risk.bairro}</h3>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h3 className="min-w-0 break-words text-lg font-extrabold leading-tight">Bairro {risk.bairro}</h3>
         <Badge className={cn("shrink-0 rounded-lg border-0 font-semibold", estilo.badge)}>
-          <AlertTriangle className="h-3.5 w-3.5" />
+          {risk.nivel === "critico" ? <AlertTriangle className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
           {estilo.rotulo}
         </Badge>
       </div>
