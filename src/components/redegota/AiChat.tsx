@@ -10,7 +10,7 @@ const SUGESTOES = [
   "Como está Jabotiana agora?",
   "Vai faltar água hoje?",
   "Situação da Atalaia",
-  "Como reportar um vazamento?",
+  "Situação do 13 de Julho",
 ];
 
 function horaAgora() {

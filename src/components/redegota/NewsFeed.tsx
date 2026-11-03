@@ -1,6 +1,9 @@
 import { Newspaper } from "lucide-react";
+import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NewsItem } from "./NewsItem";
+import { ListExpansion } from "./ListExpansion";
+import { NOTICIAS_INICIAIS, itensVisiveis } from "@/lib/alert-list";
 import type { DailyReport } from "@/types";
 
 export function NewsFeed({
@@ -10,6 +13,7 @@ export function NewsFeed({
   reports: DailyReport[];
   loading: boolean;
 }) {
+  const [count, setCount] = useState(NOTICIAS_INICIAIS);
   return (
     <section id="feed" className="scroll-mt-28 bg-navy-soft py-12">
       <div className="mx-auto max-w-6xl px-4">
@@ -27,8 +31,9 @@ export function NewsFeed({
         <div className="mt-6 space-y-3">
           {loading
             ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
-            : reports.map((report) => <NewsItem key={report.id} report={report} />)}
+            : itensVisiveis(reports, count).map((report) => <NewsItem key={report.id} report={report} />)}
         </div>
+        {!loading && <ListExpansion count={count} total={reports.length} initial={NOTICIAS_INICIAIS} onMore={() => setCount((n) => n + NOTICIAS_INICIAIS)} onLess={() => setCount(NOTICIAS_INICIAIS)} />}
       </div>
     </section>
   );
