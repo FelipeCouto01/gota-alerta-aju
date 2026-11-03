@@ -19,6 +19,7 @@ export function NewsFeed({
             Feed de Notícias
           </h2>
         </div>
+        {!loading && reports.length === 0 && <p className="mt-6 text-sm text-muted-foreground">Nenhuma notícia disponível nos estados atuais.</p>}
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Relatórios gerados pela IA ao longo do dia sobre a situação hídrica da cidade.
         </p>
