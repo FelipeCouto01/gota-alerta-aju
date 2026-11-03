@@ -1,5 +1,4 @@
-import { Droplet, Megaphone } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Droplet } from "lucide-react";
 
 const LINKS = [
   { href: "#alertas", label: "Alertas de Hoje" },
@@ -7,7 +6,7 @@ const LINKS = [
   { href: "#chat", label: "Fale com a IA" },
 ];
 
-export function Header({ onReport }: { onReport: () => void }) {
+export function Header() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
@@ -37,14 +36,6 @@ export function Header({ onReport }: { onReport: () => void }) {
           ))}
         </nav>
 
-        <Button
-          onClick={onReport}
-          className="rounded-xl bg-alert font-semibold text-alert-foreground hover:bg-alert/90"
-        >
-          <Megaphone className="h-4 w-4" />
-          <span className="hidden sm:inline">Reportar Vazamento</span>
-          <span className="sm:hidden">Reportar</span>
-        </Button>
       </div>
 
       <nav className="flex items-center justify-center gap-5 border-t border-border/60 px-4 py-2 md:hidden">

@@ -1,14 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Toaster } from "@/components/ui/sonner";
+import { Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Header } from "@/components/redegota/Header";
 import { HeroPanel } from "@/components/redegota/HeroPanel";
 import { RiskGrid } from "@/components/redegota/RiskGrid";
 import { NewsFeed } from "@/components/redegota/NewsFeed";
 import { AiChat } from "@/components/redegota/AiChat";
-import { ReportLeakDialog } from "@/components/redegota/ReportLeakDialog";
 import { Footer } from "@/components/redegota/Footer";
 import { getDashboardStats, getReports, getRisks } from "@/services/api";
+import { filtrarPorBairro } from "@/lib/alert-list";
 import type { DailyReport, DashboardStats, RiskAlert } from "@/types";
 
 const TITLE = "RedeGota Aju — Alertas de vazamento e monitoramento hídrico";
@@ -35,7 +37,9 @@ function Index() {
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [loadingRisks, setLoadingRisks] = useState(true);
   const [loadingReports, setLoadingReports] = useState(true);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [buscaBairro, setBuscaBairro] = useState("");
+  const riscosFiltrados = filtrarPorBairro(risks, buscaBairro);
+  const noticiasFiltradas = filtrarPorBairro(reports, buscaBairro);
 
   useEffect(() => {
     void getDashboardStats().then(setStats);
@@ -49,16 +53,23 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header onReport={() => setReportOpen(true)} />
+      <Header />
       <main>
         <HeroPanel stats={stats} />
-        <RiskGrid risks={risks} loading={loadingRisks} />
-        <NewsFeed reports={reports} loading={loadingReports} />
+        <section aria-label="Consulta por bairro" className="mx-auto max-w-6xl px-4 pt-8">
+          <label htmlFor="busca-bairro" className="text-base font-bold text-navy">Situação do seu bairro</label>
+          <div className="relative mt-3 max-w-xl">
+            <Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input id="busca-bairro" type="search" value={buscaBairro} onChange={(e) => setBuscaBairro(e.target.value)} placeholder="Pesquisar bairro" className="pl-9 pr-12" />
+            {buscaBairro && <Button aria-label="Limpar busca" title="Limpar busca" variant="ghost" size="icon" className="absolute right-0 top-0" onClick={() => setBuscaBairro("")}><X className="h-4 w-4" /></Button>}
+          </div>
+          {buscaBairro.trim() && !loadingRisks && <p role="status" className="mt-3 text-sm text-muted-foreground">{riscosFiltrados.length ? `${riscosFiltrados.length} ${riscosFiltrados.length === 1 ? "leitura encontrada" : "leituras encontradas"} nas últimas leituras.` : "Nenhuma leitura encontrada para este bairro. A ausência de dados não indica estado Normal."}</p>}
+        </section>
+        <RiskGrid key={`riscos-${buscaBairro}`} risks={riscosFiltrados} loading={loadingRisks} />
+        <NewsFeed key={`noticias-${buscaBairro}`} reports={noticiasFiltradas} loading={loadingReports} />
         <AiChat />
       </main>
       <Footer />
-      <ReportLeakDialog open={reportOpen} onOpenChange={setReportOpen} />
-      <Toaster />
     </div>
   );
 }

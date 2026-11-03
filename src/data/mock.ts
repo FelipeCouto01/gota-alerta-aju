@@ -136,7 +136,7 @@ export const RESPOSTAS_IA: { termos: string[]; resposta: string }[] = [
   {
     termos: ["vazamento", "reportar", "reclamar"],
     resposta:
-      "Você pode registrar uma ocorrência pelo botão 'Reportar Vazamento' no topo da página. Informe bairro, tipo de anomalia e uma breve descrição — isso ajuda a IA a cruzar os dados dos sensores.",
+      "Para informar um vazamento, procure os canais oficiais da concessionária responsável pela rede de água.",
   },
   {
     termos: ["falta", "água", "agua", "abastecimento"],
