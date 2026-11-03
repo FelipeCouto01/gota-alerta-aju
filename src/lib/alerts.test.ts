@@ -1,5 +1,5 @@
-/// <reference types="bun" />
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
 import { nivelDoAlerta, prepararAlertas, type AlertaApi } from "./alerts";
 
 function alerta(id: string, overrides: Partial<AlertaApi> = {}): AlertaApi {
@@ -10,30 +10,30 @@ describe("listas públicas de alertas", () => {
   test("mostra no máximo 20 leituras, da mais recente para a mais antiga", () => {
     const rows = Array.from({ length: 30 }, (_, i) => alerta(String(i), { hora_leitura: `2026-11-03T12:${String(i).padStart(2, "0")}:00Z` }));
     const result = prepararAlertas(rows);
-    expect(result).toHaveLength(20);
-    expect(result.map((r) => r.id)).toEqual(Array.from({ length: 20 }, (_, i) => String(29 - i)));
+    assert.equal(result.length, 20);
+    assert.deepEqual(result.map((r) => r.id), Array.from({ length: 20 }, (_, i) => String(29 - i)));
   });
   test("deduplica bairro e timestamp antes de aplicar o limite", () => {
     const rows = Array.from({ length: 21 }, (_, i) => alerta(String(i), { hora_leitura: `2026-11-03T12:${String(i).padStart(2, "0")}:00Z` }));
     const duplicate = alerta("duplicate", { bairro: " JABOTIANA ", hora_leitura: "2026-11-03T09:20:00-03:00", criado_em: "2026-11-03T13:00:00Z" });
     const result = prepararAlertas([...rows, duplicate]);
-    expect(result).toHaveLength(20);
-    expect(result[0]?.id).toBe("duplicate");
-    expect(result.some((r) => r.id === "20")).toBe(false);
-    expect(result.at(-1)?.id).toBe("1");
+    assert.equal(result.length, 20);
+    assert.equal(result[0]?.id, "duplicate");
+    assert.equal(result.some((r) => r.id === "20"), false);
+    assert.equal(result.at(-1)?.id, "1");
   });
   test("preserva leituras de horários diferentes e bairros diferentes", () => {
-    expect(prepararAlertas([alerta("1"), alerta("2", { bairro: "Atalaia" }), alerta("3", { hora_leitura: "2026-11-03T12:01:00Z" })])).toHaveLength(3);
+    assert.equal(prepararAlertas([alerta("1"), alerta("2", { bairro: "Atalaia" }), alerta("3", { hora_leitura: "2026-11-03T12:01:00Z" })]).length, 3);
   });
   test("horário sem data não colapsa leituras de dias distintos", () => {
-    expect(prepararAlertas([alerta("1", { hora_leitura: "12:00" }), alerta("2", { hora_leitura: "12:00", lido_em: "2026-11-02T12:00:00Z" })])).toHaveLength(2);
+    assert.equal(prepararAlertas([alerta("1", { hora_leitura: "12:00" }), alerta("2", { hora_leitura: "12:00", lido_em: "2026-11-02T12:00:00Z" })]).length, 2);
   });
   test("aceita exclusivamente Normal e VAZAMENTO CRÍTICO, ocultando estados intermediários", () => {
-    expect(nivelDoAlerta(alerta("1"))).toBe("critico");
-    expect(nivelDoAlerta(alerta("2", { tipo_alerta: "Normal" }))).toBe("normal");
+    assert.equal(nivelDoAlerta(alerta("1")), "critico");
+    assert.equal(nivelDoAlerta(alerta("2", { tipo_alerta: "Normal" })), "normal");
     for (const tipo_alerta of ["RISCO IMINENTE", "Em risco", "ALTO", "MODERADO", "DESCONHECIDO"]) {
-      expect(nivelDoAlerta(alerta("3", { tipo_alerta }))).toBeNull();
-      expect(prepararAlertas([alerta("3", { tipo_alerta })])).toEqual([]);
+      assert.equal(nivelDoAlerta(alerta("3", { tipo_alerta })), null);
+      assert.deepEqual(prepararAlertas([alerta("3", { tipo_alerta })]), []);
     }
   });
 });
