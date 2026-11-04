@@ -1,7 +1,7 @@
 # Correções solicitadas
-- [ ] Mostrar 4 riscos e 3 notícias inicialmente, com Ver mais e Ver menos.
-- [ ] Adicionar pesquisa por bairro nas últimas leituras e filtrar as duas listas.
-- [ ] Remover a opção de reportar vazamentos do portal.
+- [x] Mostrar 4 riscos e 3 notícias inicialmente, com Ver mais e Ver menos.
+- [x] Adicionar pesquisa por bairro nas últimas leituras e filtrar as duas listas.
+- [x] Remover a opção de reportar vazamentos do portal.
 - [x] Limitar listas a 20 leituras recentes e remover repetições por bairro e timestamp.
 - [x] Exibir somente Normal e VAZAMENTO CRÍTICO.
 - [x] Atualizar o endereço do chat e testar o envio pelo portal.
