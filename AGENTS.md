@@ -11,3 +11,4 @@
 
 - Keep public alert selection in the browser-safe `src/lib/alerts.ts` before dashboard transformations so lists share ordering, deduplication and state filtering without altering stored telemetry.
 - Keep neighborhood search shared by both lists in the index route, with list expansion local to each keyed section; this resets visible counts when the search changes without changing stored readings.
+- Keep current per-neighborhood state (latest reading per bairro, urgency-ordered, unlimited) for risks and dashboard via `?por_bairro=1` + `ultimaLeituraPorBairro`; the news feed stays the bounded 20-reading history.

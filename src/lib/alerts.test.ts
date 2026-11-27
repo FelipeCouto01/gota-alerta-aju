@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { nivelDoAlerta, prepararAlertas, type AlertaApi } from "./alerts";
+import { nivelDoAlerta, ordenarPorUrgencia, prepararAlertas, ultimaLeituraPorBairro, type AlertaApi } from "./alerts";
 
 function alerta(id: string, overrides: Partial<AlertaApi> = {}): AlertaApi {
   return { id, tipo_alerta: "VAZAMENTO CRÍTICO", bairro: "Jabotiana", pressao_mca: 80, vazao_m3h: null, vibracao_rmss: null, hora_leitura: "2026-11-03T12:00:00Z", lido_em: "2026-11-03T12:00:00Z", criado_em: "2026-11-03T12:00:00Z", ...overrides };
@@ -35,5 +35,32 @@ describe("listas públicas de alertas", () => {
       assert.equal(nivelDoAlerta(alerta("3", { tipo_alerta })), null);
       assert.deepEqual(prepararAlertas([alerta("3", { tipo_alerta })]), []);
     }
+  });
+});
+
+describe("estado atual por bairro", () => {
+  test("mantém só a leitura mais recente de cada bairro, ignorando acento e maiúsculas", () => {
+    const result = ultimaLeituraPorBairro([
+      alerta("antiga", { bairro: "Inácio Barbosa", hora_leitura: "2026-11-03T10:00:00Z" }),
+      alerta("nova", { bairro: " inacio barbosa ", hora_leitura: "2026-11-03T11:00:00Z" }),
+      alerta("outro", { bairro: "Atalaia", hora_leitura: "2026-11-03T09:00:00Z" }),
+    ]);
+    assert.deepEqual(result.map((r) => r.id), ["nova", "outro"]);
+  });
+  test("crítico antes de normal e, em cada grupo, mais recente primeiro", () => {
+    const result = ordenarPorUrgencia([
+      alerta("n1", { tipo_alerta: "Normal", hora_leitura: "2026-11-03T12:00:00Z" }),
+      alerta("c1", { hora_leitura: "2026-11-03T08:00:00Z" }),
+      alerta("n2", { tipo_alerta: "Normal", hora_leitura: "2026-11-03T13:00:00Z" }),
+      alerta("c2", { hora_leitura: "2026-11-03T09:00:00Z" }),
+    ]);
+    assert.deepEqual(result.map((r) => r.id), ["c2", "c1", "n2", "n1"]);
+  });
+  test("estados diferentes de Normal e VAZAMENTO CRÍTICO continuam ocultos", () => {
+    const result = ultimaLeituraPorBairro([
+      alerta("risco", { tipo_alerta: "RISCO IMINENTE", hora_leitura: "2026-11-03T13:00:00Z" }),
+      alerta("normal", { tipo_alerta: "Normal", hora_leitura: "2026-11-03T12:00:00Z" }),
+    ]);
+    assert.deepEqual(result.map((r) => r.id), ["normal"]);
   });
 });

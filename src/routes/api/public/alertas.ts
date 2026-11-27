@@ -130,7 +130,7 @@ async function lerCorpo(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
-async function listarRecentes(limite: number): Promise<Response> {
+async function listarRecentes(limite: number, porBairro = false): Promise<Response> {
   const url = process.env["SUPABASE_URL"];
   const chave = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !chave) return jsonResponse({ ok: false, error: "Backend indisponível" }, 500);
@@ -157,14 +157,25 @@ async function listarRecentes(limite: number): Promise<Response> {
     )
     .order("lido_em", { ascending: false, nullsFirst: false })
     .order("criado_em", { ascending: false })
-    .limit(Math.min(Math.max(limite, 1), 100));
+    .limit(porBairro ? 500 : Math.min(Math.max(limite, 1), 100));
 
   if (error) {
     console.error("[alertas] falha ao listar:", error.message);
     return jsonResponse({ ok: false, error: "Não foi possível listar os alertas" }, 500);
   }
 
-  return jsonResponse({ ok: true, total: data?.length ?? 0, alertas: data ?? [] });
+  let alertas = data ?? [];
+  if (porBairro) {
+    // Mantém a primeira (mais recente) leitura de cada bairro, sem alterar o banco.
+    const vistos = new Set<string>();
+    alertas = alertas.filter((a) => {
+      const chave = (a.bairro?.trim() || "Rede central").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      if (vistos.has(chave)) return false;
+      vistos.add(chave);
+      return true;
+    });
+  }
+  return jsonResponse({ ok: true, total: alertas.length, alertas });
 }
 
 export const Route = createFileRoute("/api/public/alertas")({
@@ -174,8 +185,10 @@ export const Route = createFileRoute("/api/public/alertas")({
 
       // Leitura é pública: o portal usa esta lista para montar os cards.
       GET: async ({ request }) => {
-        const limite = Number(new URL(request.url).searchParams.get("limite") ?? 20);
-        return listarRecentes(Number.isFinite(limite) ? limite : 20);
+        const params = new URL(request.url).searchParams;
+        const limite = Number(params.get("limite") ?? 20);
+        const porBairro = ["1", "true", "sim"].includes((params.get("por_bairro") ?? "").toLowerCase());
+        return listarRecentes(Number.isFinite(limite) ? limite : 20, porBairro);
       },
 
       POST: async ({ request }) => {

@@ -14,7 +14,7 @@ import {
   RESPOSTA_PADRAO,
 } from "@/data/mock";
 import { perguntarIa } from "@/lib/chat.functions";
-import { nivelDoAlerta, prepararAlertas, type AlertaApi } from "@/lib/alerts";
+import { nivelDoAlerta, ordenarPorUrgencia, prepararAlertas, ultimaLeituraPorBairro, type AlertaApi } from "@/lib/alerts";
 import type { DailyReport, DashboardStats, LeakReport, RiskAlert } from "@/types";
 
 export const API_BASE_URL = "/api";
@@ -144,16 +144,32 @@ function carregarAlertas(forcarAtualizacao = false): Promise<AlertaApi[]> {
   return promessaAlertas;
 }
 
+let promessaPorBairro: Promise<AlertaApi[]> | null = null;
+
+/** Leitura mais recente de cada bairro (estado atual), reaproveitada pelo painel e pelos riscos. */
+function carregarPorBairro(): Promise<AlertaApi[]> {
+  if (!promessaPorBairro) {
+    promessaPorBairro = fetch(`${ENDPOINT_ALERTAS}?por_bairro=1`, { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((json: { alertas?: AlertaApi[] }) => json.alertas ?? [])
+      .catch((erro) => {
+        console.warn("[RedeGota] sem estado por bairro do backend:", erro);
+        return [] as AlertaApi[];
+      });
+  }
+  return promessaPorBairro;
+}
+
 /** GET /dashboard/stats */
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const alertas = await carregarAlertas();
-  return alertas.length ? paraPainel(prepararAlertas(alertas)) : MOCK_STATS;
+  const alertas = await carregarPorBairro();
+  return alertas.length ? paraPainel(ultimaLeituraPorBairro(alertas)) : MOCK_STATS;
 }
 
 /** GET /risks */
 export async function getRisks(): Promise<RiskAlert[]> {
-  const alertas = await carregarAlertas();
-  return alertas.length ? prepararAlertas(alertas).flatMap(paraCardRisco) : MOCK_RISKS;
+  const alertas = await carregarPorBairro();
+  return alertas.length ? ordenarPorUrgencia(ultimaLeituraPorBairro(alertas)).flatMap(paraCardRisco) : MOCK_RISKS;
 }
 
 /** GET /reports */

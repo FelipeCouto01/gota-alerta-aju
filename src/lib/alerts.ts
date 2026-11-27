@@ -49,3 +49,26 @@ export function prepararAlertas(alertas: AlertaApi[]): AlertaApi[] {
     })
     .slice(0, LIMITE_ALERTAS_EXIBIDOS);
 }
+export function chaveDoBairro(alerta: Pick<AlertaApi, "bairro">): string {
+  return (alerta.bairro?.trim() || "Rede central").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Mais recente de cada bairro, só estados aceitos, ordenada do mais recente ao mais antigo. Sem limite. */
+export function ultimaLeituraPorBairro(alertas: AlertaApi[]): AlertaApi[] {
+  const vistos = new Set<string>();
+  return [...alertas]
+    .sort((a, b) => ordemDoAlerta(b) - ordemDoAlerta(a) || Date.parse(b.criado_em) - Date.parse(a.criado_em))
+    .filter((alerta) => {
+      if (nivelDoAlerta(alerta) === null) return false;
+      const chave = chaveDoBairro(alerta);
+      if (vistos.has(chave)) return false;
+      vistos.add(chave);
+      return true;
+    });
+}
+
+/** VAZAMENTO CRÍTICO primeiro, depois Normal; dentro de cada grupo, mais recente primeiro. */
+export function ordenarPorUrgencia(alertas: AlertaApi[]): AlertaApi[] {
+  const peso = (a: AlertaApi) => (nivelDoAlerta(a) === "critico" ? 0 : 1);
+  return [...alertas].sort((a, b) => peso(a) - peso(b) || ordemDoAlerta(b) - ordemDoAlerta(a) || Date.parse(b.criado_em) - Date.parse(a.criado_em));
+}
