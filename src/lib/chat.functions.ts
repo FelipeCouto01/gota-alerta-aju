@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 const WEBHOOK_CHAT_IA =
-  "https://luizcouto03.app.n8n.cloud/webhook/2a9c8a00-254d-4068-8948-52c2c5b0d8f2";
+  "https://luizcouto04.app.n8n.cloud/webhook/2a9c8a00-254d-4068-8948-52c2c5b0d8f2";
 
 /**
  * Encaminha a pergunta do chat para o agente de IA no n8n.
